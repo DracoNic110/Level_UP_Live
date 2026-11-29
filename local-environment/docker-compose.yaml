@@ -14,6 +14,7 @@ services:
     working_dir: /var/www/
     environment:
       - PHP_IDE_CONFIG=serverName=0.0.0.0:${XDEBUG_PORT}
+      - STREAM_CALLBACK_TOKEN=${STREAM_CALLBACK_TOKEN:-levelup-local-callback}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -76,7 +77,6 @@ services:
       - pw_network
     depends_on:
       - app
-      - streaming
 
   streaming:
     image: alfg/nginx-rtmp:latest
@@ -86,11 +86,23 @@ services:
       - "1935:1935"
     environment:
       RTMP_PORT: "1935"
+      # Shared secret used by nginx-rtmp when it calls the web app (publish / record-done)
+      STREAM_CALLBACK_TOKEN: ${STREAM_CALLBACK_TOKEN:-levelup-local-callback}
     volumes:
       - ./docker-compose/streaming/nginx.conf:/etc/nginx/nginx.conf.template:ro
+      - ./docker-compose/streaming/scripts:/opt/scripts:ro
+      # Live HLS segments (served by the web nginx under /hls/)
       - ./docker-compose/streaming/hls:/opt/data/hls
+      # Raw recordings (.flv) of every broadcast. The web app turns them into VODs.
+      - ./www/writable/recordings:/opt/data/recordings
+      # Restream targets (one small file per channel), written by the web app
+      - ./www/writable/restream:/opt/data/restream:ro
     networks:
       - pw_network
+    # The web nginx must exist before this container starts, because
+    # nginx-rtmp resolves the hostname "nginx" (callbacks) at start-up.
+    depends_on:
+      - nginx
 
 networks:
   pw_network:

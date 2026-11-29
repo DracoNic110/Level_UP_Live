@@ -1,0 +1,4 @@
+# Shell scripts run inside Linux containers: they must always use LF endings,
+# even if the repository is cloned on Windows.
+*.sh text eol=lf
+docker-compose/streaming/nginx.conf text eol=lf

@@ -403,37 +403,11 @@ body.levelup-body {
 
 .levelup-player-page {
     display: grid;
-    grid-template-columns: 216px minmax(0, 1fr) 244px;
+    grid-template-columns: minmax(0, 1fr) 280px;
     gap: 10px;
-    margin: 0 15px 12px;
-    min-height: calc(100vh - 145px);
+    margin: 0;
+    min-height: calc(100vh - 170px);
     align-items: stretch;
-}
-
-/* Following creators sidebar */
-
-.levelup-player-sidebar {
-    padding: 13px;
-    background: var(--lu-surface);
-    border: 1px solid var(--lu-border);
-    border-radius: var(--lu-radius);
-    min-height: 550px;
-}
-
-.levelup-player-sidebar .levelup-sidebar-heading {
-    margin-bottom: 12px;
-}
-
-.levelup-player-sidebar .levelup-creator {
-    min-height: 42px;
-    margin-bottom: 7px;
-}
-
-.levelup-player-sidebar .levelup-avatar {
-    width: 21px;
-    height: 21px;
-    flex-basis: 21px;
-    font-size: 10px;
 }
 
 /* Center player column */
@@ -771,11 +745,11 @@ body.levelup-body {
 
 @media (max-width: 1050px) {
     .levelup-player-page {
-        grid-template-columns: 180px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .levelup-chat {
-        grid-column: 2;
+        grid-column: 1;
         min-height: 350px;
     }
 }
@@ -784,12 +758,7 @@ body.levelup-body {
     .levelup-player-page {
         display: flex;
         flex-direction: column;
-        margin: 0 10px 12px;
-    }
-
-    .levelup-player-sidebar {
-        order: 2;
-        min-height: auto;
+        margin: 0;
     }
 
     .levelup-player-center {
@@ -911,13 +880,6 @@ body.levelup-body {
         grid-template-columns: 180px minmax(0, 1fr);
     }
 
-    .levelup-player-page {
-        grid-template-columns: 165px minmax(0, 1fr);
-    }
-
-    .levelup-player-sidebar {
-        min-width: 0;
-    }
 }
 
 /* Mobile */
@@ -1022,17 +984,12 @@ body.levelup-body {
         display: flex;
         flex-direction: column;
         gap: 10px;
-        margin: 0 10px 12px;
+        margin: 0;
         min-height: 0;
     }
 
     .levelup-player-center {
         order: 1;
-    }
-
-    .levelup-player-sidebar {
-        order: 2;
-        min-height: 0;
     }
 
     .levelup-chat {
@@ -1446,3 +1403,147 @@ body.levelup-sidebar-collapsed .levelup-workspace .levelup-avatar {
     }
 }
 
+
+
+/* =========================================
+   LEVEL UP LIVE - Real data: cards, VODs, empty states
+   ========================================= */
+
+/* anchors used as buttons keep the button colours */
+.levelup-body a.levelup-button-primary { color: #fff; }
+.levelup-body a.levelup-button { text-decoration: none; }
+
+a.levelup-video-card { display: block; transition: background-color .15s ease; }
+a.levelup-video-card:hover { background: #eef0f4; }
+
+.levelup-video-description h3 { margin: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.levelup-video-description p { margin: 3px 0 0; font-size: 10px; color: var(--lu-text); }
+.levelup-video-description span { display: block; margin-top: 2px; color: var(--lu-muted); font-size: 9px; }
+.levelup-video-info .levelup-video-description { min-width: 0; margin: 0; }
+
+.levelup-thumbnail-content {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 4px; color: rgba(255, 255, 255, .85); font-size: 10px;
+}
+.levelup-thumbnail-content i { font-size: 20px; }
+
+/* 16:9 thumbnail (VOD cards use real images) */
+.levelup-thumbnail--media { height: auto; aspect-ratio: 16 / 9; }
+.levelup-thumbnail--media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.levelup-thumbnail--media .levelup-vod-badge { top: auto; bottom: 6px; left: auto; right: 6px; background: rgba(15, 20, 30, .8); color: #fff; }
+
+.levelup-offline-badge {
+    position: absolute; top: 6px; left: 6px; padding: 3px 7px; border-radius: 20px;
+    background: #555; color: #fff; font-size: 9px; font-weight: 700;
+}
+
+.levelup-empty-state { padding: 48px 16px; text-align: center; color: var(--lu-muted); }
+.levelup-empty-state i { font-size: 34px; margin-bottom: 10px; }
+.levelup-empty-state h2 { margin: 0 0 6px; color: var(--lu-text); font-size: 15px; }
+.levelup-empty-state p { margin: 0 0 10px; }
+.levelup-empty-state a, .levelup-empty-inline a { color: var(--lu-red); }
+
+.levelup-empty-inline {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 18px 12px; border-radius: 9px; background: #f8f9fb; color: var(--lu-muted); font-size: 11px;
+}
+
+.levelup-sidebar-empty, .levelup-muted { color: var(--lu-muted); font-size: 11px; line-height: 1.5; }
+a.levelup-creator { color: inherit; }
+a.levelup-creator:hover { background: #eef0f4; }
+.levelup-creator .levelup-avatar { font-weight: 700; }
+
+/* =========================================
+   Players: offline screen, status, related list
+   ========================================= */
+
+.levelup-player-offline {
+    position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center;
+    background: #111827; color: #fff;
+}
+.levelup-player-offline[hidden], .levelup-player-status[hidden] { display: none; }
+.levelup-player-offline i { font-size: 38px; color: #9ca7b8; }
+.levelup-player-offline strong { font-size: 15px; }
+.levelup-player-offline small { color: #9ca7b8; font-size: 11px; }
+
+.levelup-player-status {
+    position: absolute; bottom: 38px; left: 12px; z-index: 3; padding: 6px 10px;
+    background: rgba(0, 0, 0, .75); border-radius: 5px; color: #fff; font-size: 12px;
+}
+.levelup-player-time[hidden], .levelup-player-live[hidden] { display: none; }
+
+.levelup-chat-composer-actions input { flex: 1; min-width: 0; }
+.levelup-chat-composer-actions button { flex: 0 0 64px; }
+.levelup-chat-message p { word-wrap: break-word; }
+
+.levelup-related-item { display: flex; gap: 8px; margin-bottom: 10px; padding: 4px; border-radius: 8px; }
+.levelup-related-item:hover { background: #f1f3f6; }
+.levelup-related-thumb { position: relative; flex: 0 0 96px; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: var(--lu-dark); }
+.levelup-related-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.levelup-related-info { min-width: 0; }
+.levelup-related-info strong { display: block; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.levelup-related-info small { display: block; margin-top: 4px; color: var(--lu-muted); font-size: 10px; }
+
+/* =========================================
+   Creator Studio
+   ========================================= */
+
+.levelup-creator-page { gap: 14px; }
+.levelup-creator-page h1 { margin: 0; font-size: 18px; }
+.levelup-creator-page .levelup-section { min-height: 0; }
+.levelup-creator-page .levelup-section-header h2 { font-size: 14px; }
+.levelup-creator-page .levelup-section-header p { font-size: 11px; }
+
+.levelup-creator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: start; }
+
+.levelup-studio-status { display: flex; align-items: center; gap: 12px; }
+.levelup-studio-status > div { flex: 1; min-width: 0; }
+.levelup-studio-status strong { display: block; font-size: 14px; }
+.levelup-studio-status small { display: block; margin-top: 3px; color: var(--lu-muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+.levelup-studio-status .levelup-avatar { width: 34px; height: 34px; flex-basis: 34px; font-size: 15px; font-weight: 700; }
+.levelup-studio-status .levelup-live-badge, .levelup-studio-status .levelup-vod-badge { font-size: 11px; padding: 5px 10px; }
+
+.levelup-form { display: flex; flex-direction: column; gap: 12px; }
+.levelup-field { display: flex; flex-direction: column; gap: 5px; font-size: 11px; font-weight: 600; }
+.levelup-field em { font-weight: 400; color: var(--lu-muted); }
+.levelup-field input, .levelup-field select, .levelup-field textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--lu-border); border-radius: 8px;
+    background: var(--lu-surface-soft); color: var(--lu-text); font: inherit; font-size: 12px; font-weight: 400;
+}
+.levelup-field textarea { resize: vertical; }
+.levelup-field-error { margin: 0; color: #c0262f; font-size: 11px; font-weight: 400; }
+.levelup-form .levelup-button { align-self: flex-start; min-height: 36px; }
+
+.levelup-copy-row { display: flex; gap: 6px; }
+.levelup-copy-row input { flex: 1; min-width: 0; }
+.levelup-copy-row .levelup-button { flex: 0 0 auto; min-height: 0; }
+
+.levelup-alert { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-radius: 9px; font-size: 12px; }
+.levelup-alert-success { background: #e7f6ec; color: #17653a; }
+.levelup-alert-error { background: #fdeaea; color: #a3232b; }
+
+.levelup-steps { margin: 14px 0; padding-left: 18px; font-size: 11px; line-height: 1.7; color: #4b566a; }
+.levelup-details { margin: 0 0 12px; font-size: 11px; color: #4b566a; }
+.levelup-details summary { cursor: pointer; font-weight: 600; }
+.levelup-details ul { padding-left: 18px; line-height: 1.7; }
+.levelup-details a, .levelup-studio-status a { color: var(--lu-red); }
+.levelup-creator-page code { padding: 1px 5px; border-radius: 4px; background: var(--lu-surface-soft); font-size: 11px; word-break: break-all; }
+
+.levelup-table-wrap { overflow-x: auto; }
+.levelup-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.levelup-table th { padding: 8px; border-bottom: 1px solid var(--lu-border); color: var(--lu-muted); font-size: 10px; text-align: left; text-transform: uppercase; }
+.levelup-table td { padding: 10px 8px; border-bottom: 1px solid var(--lu-border); vertical-align: middle; }
+.levelup-table td small { display: block; margin-top: 3px; color: var(--lu-muted); font-size: 10px; }
+.levelup-table-actions { text-align: right; }
+.levelup-table-actions .levelup-button { min-height: 30px; }
+
+.levelup-pill { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+.levelup-pill-ok { background: #e7f6ec; color: #17653a; }
+.levelup-pill-wait { background: #fff4de; color: #8a5a00; }
+.levelup-pill-bad { background: #fdeaea; color: #a3232b; }
+
+@media (max-width: 650px) {
+    .levelup-copy-row { flex-wrap: wrap; }
+    .levelup-related-thumb { flex-basis: 80px; }
+}

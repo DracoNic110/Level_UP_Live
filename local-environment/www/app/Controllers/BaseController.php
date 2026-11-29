@@ -28,6 +28,13 @@ abstract class BaseController extends Controller
     // protected $session;
 
     /**
+     * Helpers available in every controller and view:
+     *  - form:    csrf_field(), old(), ...
+     *  - levelup: the project's own helpers (app/Helpers/levelup_helper.php)
+     */
+    protected $helpers = ['form', 'levelup'];
+
+    /**
      * @return void
      */
     public function initController(RequestInterface $request, ResponseInterface $response, LoggerInterface $logger)

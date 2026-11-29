@@ -1,0 +1,136 @@
+Eines disponibles per a la pràctica:
+
+    ffmpeg (https://ffmpeg.org/)
+    OBS (https://obsproject.com/)
+    VDO ninja (https://vdo.ninja/)
+    Docker (https://www.docker.com/)
+
+Instal.lació: 
+
+Descarregar docker:
+
+Una vegada instal.lat i executat docker en una linia de comanda fer
+
+docker pull alfg/nginx-rtmp
+
+docker run -it -p 1935:1935 -p 8080:80  --name tvdserver --rm alfg/nginx-rtmp
+
+provar el servidor enviant un flux rtmp:
+
+ffmpeg -re -i BigBuckBunny.mp4 -c copy -f flv rtmp://localhost/hls/test
+
+veure el flux rtmp rebotat del servidor:
+
+ffplay rtmp://localhost/hls/test
+
+veure el flux hls convertit del servidor (el flux que caldrà incloure dins del player de la web):
+
+ffplay http://localhost:8080/hls/test/index.m3u8
+
+obrir navegador amb 
+
+http://localhost:8080/player.html?url=http://localhost:8080/hls/test/index.m3u8
+
+si en lloc d'enviar el rtmp a l'aplicació hls s'envia a l'aplicació stream, aleshores el video resultant serà adaptatiu:
+
+ffmpeg -re -i BigBuckBunny.mp4 -c copy -f flv rtmp://localhost/stream/test-adapt
+ffplay http://localhost:8080/hls/test-adapt.m3u8
+
+es pot veure l'estat del servidor rtmp fent:
+
+http://localhost:8080/stats
+
+
+On estan els fitxer que es creen?:
+
+Tal i com indica la configuració del nginx, els fitxer hls es guarden a la carpeta /opt/data allà podeu veure els m3u8 i els ts que es van guardant. Us podeu connectar al terminal del docker via l'aplicació de Docker (opció desplegable)
+
+nota: en executar el docker amb l'opció --rm fem que en acabar l'execució s'esborri tot el que s'ha enregistrat dins del docker. Si volem que es guardi eliminem aquesta opció. En aquest cas, per engegar de nou el contenidor ho farem posant a play el contenidor des de docker desktop.
+
+
+Per modificar el contingut de la web i la configuració nginx:
+
+Descarregar els fitxers originals :  https://github.com/alfg/docker-nginx-rtmp/archive/refs/heads/master.zip
+descomprimeix docker-nginx-rtmp-master.zip
+ves a la carpeta descomplimida
+
+cd docker-nginx-rtmp-master
+
+copy nginx.conf nginx.conf.template
+editar  nginx.conf.template si convé
+
+docker run -it -p 1935:1935 -p 8080:80 -v CURRENT_PATH:/etc/nginx -v CURRENT_PATH\static:/www/static --name tvdserver --rm alfg/nginx-rtmp
+
+on CURRENT_PATH es el directori on heu descomprimit docker-nginx-rtmp-master  (per exemple C:\tmp\pract\docker-nginx-rtmp-master\docker-nginx-rtmp-master).
+
+d'aquesta forma, tot el que canvieu en el directori CURRENT_PATH (el fitxer nginx.template o be el static/player.html es mapejarà directament a dins de les carpetes corresponents de nginx i static del docker.
+
+Al fitxer player.html pot servir d'exemple per a veure com carregar un player. En l'exemple trobareu aquest codi:
+
+
+<script>
+    var params = new URLSearchParams(window.location.search);
+    var url = params.get('url');    <---------- AQUI modificar la variable url pel path del video m3u8 que desitgeu
+    if (Hls.isSupported()) {
+        var video = document.getElementById('video');
+        var hls = new Hls();
+        hls.attachMedia(video);
+        hls.on(Hls.Events.MEDIA_ATTACHED, function () {
+            hls.loadSource(url);
+            hls.on(Hls.Events.MANIFEST_PARSED, function (event, data) {
+                video.play();
+            });
+        });
+    }
+    </script>
+
+
+
+Directives del NGINX RTMP:
+
+https://github.com/arut/nginx-rtmp-module/wiki/Directives
+
+En aquest link  podeu veure les directives que es poden posar dons de l'apartat hls del nginx.conf.template, per  es pot reduir la durada del segments .ts (i així reduir la latència) i també podeu augmentar els minuts de segment guardats en el m3u8 (i així poder tenir un video live enregistrat en VOD). Pista fer servir comandes (hls_fragment i hls_playlist_length).
+
+Per que un video emès en directe es pugui veure després sota demanda, cal que es guardin tots els segments a la playlist (posar un hls_playlist_length suficientment llarg) i en acabar posar un indicador de final de fitxer al m3u8. Per a fer això una forma de fer-ho es afegint la següent directiva al l'aplicació hls:
+
+     exec_publish_done /bin/sh -c 'echo "#EXT-X-ENDLIST" >> /opt/data/hls/$name/index.m3u8';
+
+D'aquesta manera en acabar l'stream (s'excutarà la comanda indicada al exec_pubish_done que afegeix un EXT-X-ENDLIST al m3u8 indicant que el m3u8 ja està tancat i no es tornarà a emetre, per tant si visualitzem el m3u8 ara es visualitzarà des del principi (mode VOD).
+
+
+Crear video sota demanda en HLS:
+
+Crear directori dins de la carpeta de de publicació web. Allà transcodificar el fitxers mp4 amb ffmpeg cap a HLS, veure un exemple aqui:
+
+https://hlsbook.net/creating-a-master-playlist-with-ffmpeg/
+
+
+Publicar a youtube:
+Anar a https://studio.youtube.com
+A dalt a la dreta hi ha l'opció de "Create" i després Go live
+una vegada dins, agafar l'opció stream i a les caselles "Stream URL" trobaras el servidro RTMP (normalment rtmp://a.rtmp.youtube.com/live2) i caldrà afegir l'stream key secret  XXXX , l'adreça completa es pertant rtmp://a.rtmp.youtube.com/live2/XXXX
+
+A la configuració del nginx afegir la comanda ffmpeg que re-envii el flux a youtube amb un exec de la mateixa forma que ara hi ha el exec de ffmpeg de l'aplicació stream.
+
+Elements que poden ajudar a enriquir el contingut :
+
+1. Grafismes externs per a OBS: 
+
+    Flexyscore (https://www.flexyscore.net/)
+    Singular.live (https://www.singular.live/) ;
+
+2. XATs  per a OBS 
+
+    https://streamlabs.com
+
+3. Possible xats web a integrar:
+
+    https://www.webfx.com/blog/web-design/10-free-website-chat-widgets-to-make-your-site-interactive/
+
+4. Fluxes de televisió en directe que es podrien utilitzar:
+
+    link de Sport3: "://directes-tv-cat.3catdirectes.cat/live-origin/esport3-hls/master.m3u8" (posar https davant)
+    link de TV3:  "://directes3-tv-cat.3catdirectes.cat/live-content/tv3-hls/master.m3u8" (posar https davant)
+    pàgina amb altres links: https://github.com/LaQuay/TDTChannels/blob/master/TELEVISION.md
+

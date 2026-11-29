@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="<?= base_url('assets/css/levelup-streaming.css') ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 </head>
-<body class="levelup-body">
+<body class="levelup-body" data-live-endpoint="<?= base_url('api/live') ?>">
 
     <?php
         // Detectamos la sección actual, incluyendo las páginas secundarias.
@@ -43,10 +43,10 @@
             >
 
             <div class="levelup-toolbar-actions">
-                <button type="button" class="levelup-button levelup-button-primary">
+                <a href="<?= base_url('creator') ?>" class="levelup-button levelup-button-primary">
                     <i class="fa fa-plus" aria-hidden="true"></i>
                     <span>Go Live</span>
-                </button>
+                </a>
 
                 <button type="button" class="levelup-button" aria-label="Notifications">
                     <i class="fa fa-bell-o" aria-hidden="true"></i>
@@ -106,29 +106,27 @@
                 <a href="<?= base_url('streams') ?>">View all</a>
             </div>
 
-            <?php
-                $creators = [
-                    ['name' => 'Ninja', 'game' => 'Fortnite', 'status' => 'LIVE', 'initial' => 'N'],
-                    ['name' => 'Shroud', 'game' => 'Counter-Strike 2', 'status' => 'LIVE', 'initial' => 'S'],
-                    ['name' => 'Ibai', 'game' => 'Just Chatting', 'status' => 'LIVE', 'initial' => 'I'],
-                    ['name' => 'Pokimane', 'game' => 'Valorant', 'status' => 'OFF', 'initial' => 'P'],
-                    ['name' => 'Rubius', 'game' => 'Minecraft', 'status' => 'OFF', 'initial' => 'R'],
-                ];
-            ?>
+            <?php $sidebarChannels = levelup_sidebar_channels(); ?>
 
-            <?php foreach ($creators as $creator): ?>
-                <div class="levelup-creator">
-                    <span class="levelup-avatar" aria-hidden="true"><?= esc($creator['initial']) ?></span>
+            <?php if ($sidebarChannels === []): ?>
+                <p class="levelup-sidebar-empty">No channels yet.</p>
+            <?php endif; ?>
+
+            <?php foreach ($sidebarChannels as $channel): ?>
+                <a class="levelup-creator"
+                   href="<?= base_url('streams/' . $channel['id']) ?>"
+                   data-live-slug="<?= esc($channel['slug'], 'attr') ?>">
+                    <span class="levelup-avatar" style="background:<?= esc($channel['color'], 'attr') ?>" aria-hidden="true"><?= esc(levelup_initial($channel['name'])) ?></span>
                     <div class="levelup-creator-info">
-                        <strong><?= esc($creator['name']) ?></strong>
-                        <small><?= esc($creator['game']) ?></small>
+                        <strong><?= esc($channel['name']) ?></strong>
+                        <small><?= esc($channel['category']) ?></small>
                     </div>
-                    <?php if ($creator['status'] === 'LIVE'): ?>
-                        <span class="levelup-live-badge">LIVE</span>
+                    <?php if ($channel['live']): ?>
+                        <span class="js-live-badge levelup-live-badge">LIVE</span>
                     <?php else: ?>
-                        <span class="levelup-vod-badge">OFF</span>
+                        <span class="js-live-badge levelup-vod-badge">OFF</span>
                     <?php endif; ?>
-                </div>
+                </a>
             <?php endforeach; ?>
         </aside>
 
@@ -180,6 +178,8 @@
             mobileQuery.addEventListener?.('change', handleBreakpoint);
         })();
     </script>
+
+    <script src="<?= base_url('assets/js/levelup-live.js') ?>" defer></script>
 
 </body>
 </html>

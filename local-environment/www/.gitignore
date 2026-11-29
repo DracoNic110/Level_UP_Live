@@ -124,3 +124,12 @@ _modules/*
 
 /results/
 /phpunit*.xml
+
+# Level Up Live: raw recordings, restream keys (secrets!) and user VODs are never committed
+/writable/recordings/*
+!/writable/recordings/.gitkeep
+/writable/restream/*
+!/writable/restream/.gitkeep
+/public/vods/*
+!/public/vods/.gitkeep
+!/public/vods/demo-test-pattern/

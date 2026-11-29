@@ -1,9 +1,10 @@
-
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
 
-<div class="levelup-content">
+<div class="levelup-content"
+     data-live-reload
+     data-live-initial="<?= esc(json_encode($liveSlugs), 'attr') ?>">
 
         <!-- Live Now -->
         <section class="levelup-section">
@@ -18,35 +19,36 @@
                 </a>
             </div>
 
-            <?php
-            $liveStreams = [
-                ['title' => 'Ranked matches', 'creator' => 'Ninja', 'game' => 'Fortnite', 'viewers' => '12.4K'],
-                ['title' => 'Road to Global', 'creator' => 'Shroud', 'game' => 'Counter-Strike 2', 'viewers' => '8.2K'],
-                ['title' => 'Just Chatting', 'creator' => 'Ibai', 'game' => 'Just Chatting', 'viewers' => '24.1K'],
-            ];
-            ?>
+            <?php if (empty($liveStreams)): ?>
+                <div class="levelup-empty-inline">
+                    <i class="fa fa-video-camera"></i>
+                    <span>Nobody is live right now.</span>
+                    <a href="<?= base_url('creator') ?>">Start your own stream</a>
+                </div>
+            <?php else: ?>
+                <div class="levelup-card-grid">
+                    <?php foreach ($liveStreams as $stream): ?>
+                        <a class="levelup-video-card" href="<?= base_url('streams/' . $stream['id']) ?>">
+                            <div class="levelup-thumbnail"
+                                 style="background: linear-gradient(135deg, <?= esc($stream['color'], 'attr') ?>, #171717);">
+                                <span class="levelup-live-badge">LIVE</span>
+                            </div>
 
-            <div class="levelup-card-grid">
-                <?php foreach ($liveStreams as $stream): ?>
-                    <article class="levelup-video-card">
-                        <div class="levelup-thumbnail">
-                            <span class="levelup-live-badge">LIVE</span>
-                        </div>
+                            <div class="levelup-video-info">
+                                <strong><?= esc($stream['title'] ?: $stream['name'] . ' live') ?></strong>
+                                <small>
+                                    <i class="fa fa-clock-o"></i>
+                                    <?= esc(levelup_uptime($stream['uptime_ms'])) ?>
+                                </small>
+                            </div>
 
-                        <div class="levelup-video-info">
-                            <strong><?= esc($stream['title']) ?></strong>
-                            <small>
-                                <i class="fa fa-eye"></i>
-                                <?= esc($stream['viewers']) ?>
-                            </small>
-                        </div>
-
-                        <span class="levelup-video-description">
-                            <?= esc($stream['creator']) ?> · <?= esc($stream['game']) ?>
-                        </span>
-                    </article>
-                <?php endforeach; ?>
-            </div>
+                            <span class="levelup-video-description">
+                                <?= esc($stream['name']) ?> · <?= esc($stream['category']) ?>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
 
         </section>
 
@@ -63,33 +65,18 @@
                 </a>
             </div>
 
-            <?php
-            $gameVods = [
-                ['title' => 'Epic Victory', 'game' => 'Fortnite', 'duration' => '42:18'],
-                ['title' => 'Best Plays', 'game' => 'Valorant', 'duration' => '35:42'],
-                ['title' => 'The Final Round', 'game' => 'Counter-Strike 2', 'duration' => '51:09'],
-            ];
-            ?>
-
-            <div class="levelup-card-grid">
-                <?php foreach ($gameVods as $vod): ?>
-                    <article class="levelup-video-card">
-                        <div class="levelup-thumbnail">
-                            <span class="levelup-vod-badge">
-                                <?= esc($vod['duration']) ?>
-                            </span>
-                        </div>
-
-                        <div class="levelup-video-info">
-                            <strong><?= esc($vod['title']) ?></strong>
-                        </div>
-
-                        <span class="levelup-video-description">
-                            <?= esc($vod['game']) ?>
-                        </span>
-                    </article>
-                <?php endforeach; ?>
-            </div>
+            <?php if (empty($gameVods)): ?>
+                <div class="levelup-empty-inline">
+                    <i class="fa fa-play-circle"></i>
+                    <span>No game VODs yet. They appear here automatically when a stream ends.</span>
+                </div>
+            <?php else: ?>
+                <div class="levelup-card-grid">
+                    <?php foreach ($gameVods as $vod): ?>
+                        <?= $this->setVar('vod', $vod)->include('partials/vod_card') ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
 
         </section>
 
@@ -106,33 +93,18 @@
                 </a>
             </div>
 
-            <?php
-            $creatorVods = [
-                ['title' => 'A day in the stream', 'creator' => 'Ninja', 'duration' => '1:12:34'],
-                ['title' => 'Highlights of the week', 'creator' => 'Shroud', 'duration' => '28:45'],
-                ['title' => 'Best moments', 'creator' => 'Ibai', 'duration' => '46:20'],
-            ];
-            ?>
-
-            <div class="levelup-card-grid">
-                <?php foreach ($creatorVods as $vod): ?>
-                    <article class="levelup-video-card">
-                        <div class="levelup-thumbnail">
-                            <span class="levelup-vod-badge">
-                                <?= esc($vod['duration']) ?>
-                            </span>
-                        </div>
-
-                        <div class="levelup-video-info">
-                            <strong><?= esc($vod['title']) ?></strong>
-                        </div>
-
-                        <span class="levelup-video-description">
-                            <?= esc($vod['creator']) ?>
-                        </span>
-                    </article>
-                <?php endforeach; ?>
-            </div>
+            <?php if (empty($creatorVods)): ?>
+                <div class="levelup-empty-inline">
+                    <i class="fa fa-play-circle"></i>
+                    <span>No creator VODs yet.</span>
+                </div>
+            <?php else: ?>
+                <div class="levelup-card-grid">
+                    <?php foreach ($creatorVods as $vod): ?>
+                        <?= $this->setVar('vod', $vod)->include('partials/vod_card') ?>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
 
         </section>
 

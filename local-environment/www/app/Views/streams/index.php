@@ -1,11 +1,13 @@
-
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
 
 <div class="levelup-streams-page">
 
-    <main class="levelup-content">
+    <div class="levelup-content"
+         data-live-reload
+         data-live-initial="<?= esc(json_encode($liveSlugs), 'attr') ?>"
+         data-live-scope="<?= esc(implode(',', array_column($streams, 'slug')), 'attr') ?>">
 
         <div class="levelup-section-header">
             <div>
@@ -16,12 +18,13 @@
                 </h1>
 
                 <p>
-                    <?= count($streams) ?> emissions
+                    <?= count($streams) ?> channels
                     <?php if (!empty($selectedCategory)): ?>
                         in this category
                     <?php else: ?>
-                        currently listed
+                        listed
                     <?php endif; ?>
+                    · <strong><?= (int) $liveCount ?> live now</strong>
                 </p>
             </div>
         </div>
@@ -38,7 +41,7 @@
                 <a href="<?= base_url('streams') . '?category=' . rawurlencode($category) ?>"
                    class="levelup-category-filter <?= ($selectedCategory ?? '') === $category ? 'active' : '' ?>"
                    <?= ($selectedCategory ?? '') === $category ? 'aria-current="page"' : '' ?>>
-                    <i class="fa fa-gamepad" aria-hidden="true"></i>
+                    <i class="fa <?= esc(levelup_category_icon($category)) ?>" aria-hidden="true"></i>
                     <span><?= esc($category) ?></span>
                 </a>
             <?php endforeach; ?>
@@ -63,7 +66,7 @@
                        href="<?= base_url('streams/' . rawurlencode($stream['id'])) ?>">
 
                         <div class="levelup-thumbnail"
-                             style="background: linear-gradient(135deg, <?= esc($stream['color']) ?>, #171717);">
+                             style="background: linear-gradient(135deg, <?= esc($stream['color'], 'attr') ?>, #171717);">
 
                             <div class="levelup-thumbnail-content">
                                 <i class="fa <?= esc($stream['icon']) ?>"></i>
@@ -73,9 +76,7 @@
                             <?php if ($stream['live']): ?>
                                 <span class="levelup-live-badge">LIVE</span>
                             <?php else: ?>
-                                <span style="position:absolute;top:10px;left:10px;background:#555;color:white;padding:4px 8px;border-radius:4px;font-size:11px;">
-                                    OFFLINE
-                                </span>
+                                <span class="levelup-offline-badge">OFFLINE</span>
                             <?php endif; ?>
 
                         </div>
@@ -84,7 +85,12 @@
                             <div class="levelup-video-description">
                                 <h3><?= esc($stream['title']) ?></h3>
                                 <p><?= esc($stream['creator']) ?></p>
-                                <span><?= esc($stream['category']) ?></span>
+                                <span>
+                                    <?= esc($stream['category']) ?>
+                                    <?php if ($stream['live']): ?>
+                                        · live for <?= esc(levelup_uptime($stream['uptime_ms'])) ?>
+                                    <?php endif; ?>
+                                </span>
                             </div>
                         </div>
 
@@ -96,9 +102,7 @@
 
         <?php endif; ?>
 
-    </main>
-
-</div>
+    </div>
 
 </div>
 

@@ -25,7 +25,8 @@ RUN apt-get update && apt-get install -y  \
     fontconfig \
     libxrender1 \
     xfonts-75dpi \
-    xfonts-base
+    xfonts-base \
+    ffmpeg
 
 # Clear cache
 RUN apt-get clean && rm -rf /var/lib/apt/lists/*
