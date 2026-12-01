@@ -1,85 +1,143 @@
-# Local Environment
-> Using Docker for our local environment
+# Level_UP_Live — entorno local
 
-## Requirements
+Proyecto de TV Digital I: plataforma de streaming tipo Twitch con OBS, nginx-rtmp, HLS, VOD y restream.
 
-1. Having [Docker installed](https://www.docker.com/products/docker-desktop) (you will need to create a Hub account)
-2. Having [Git installed](https://git-scm.com/downloads)
+## Requisitos
 
-## Installation
+- Docker Desktop actualizado y ejecutándose.
+- Windows 10/11 con PowerShell (se incluye `setup.ps1`).
+- OBS Studio para producir y emitir.
+- Opcional: FFmpeg instalado en el PC si se quieren probar emisiones desde la terminal. La aplicación PHP ya incluye FFmpeg dentro del contenedor.
 
-1. Clone this repository into your projects folder using the `git clone` command.
+## Inicio desde cero (Windows)
 
-## Instructions
+1. Descomprime el ZIP.
+2. Abre PowerShell en la carpeta `local-environment`.
+3. Ejecuta:
 
-1. After cloning the project, open your terminal and access the root folder using the `cd /path/to/the/folder` command.
-2. Edit the `.env` file with the desired information for your project. Do not forget to edit the line `12` with the name of the architecture that you are using. The available platform architectures are: `linux/amd64`, `linux/arm/v7`, `linux/arm64`.
-3. Once it has been created, execute the command `docker compose up -d` in your terminal to run your local environment.
-
-**Note:** The first time you run this command it will take some time because it will download all the required images from the Hub.
-
-At this point, if you execute the command `docker compose ps` you should see a total of 6 containers running (this table is using the default ports of each service. Those values should be configured in the `.env` file):
-
-```
-NAME                                                    COMMAND           SERVICE             STATUS              PORTS
--------------------------------------------------------------------------------------------------------------------------------
-${PROJECT_PREFIX}_${PROJECT_NAME}_app            "docker-php-entrypoi…"   app                 running             9000/tcp
-${PROJECT_PREFIX}_${PROJECT_NAME}_mysql          "docker-entrypoint.s…"   mysql               running             ${MYSQL_PORT}:3306/tcp
-${PROJECT_PREFIX}_${PROJECT_NAME}_nginx          "/docker-entrypoint.…"   nginx               running             ${NGINX_PORT}:8080/tcp
-${PROJECT_PREFIX}_${PROJECT_NAME}_phpmyadmin     "/docker-entrypoint.…"   phpmyadmin          running             ${PHPMYADMIN_PORT}:8081/tcp
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\setup.ps1
 ```
 
-At this point, you should be able to access the application by visiting the following address in your browser [http://localhost:${NGINX_PORT}/](http://localhost:8080/).
+El script construye la imagen PHP, inicia los servicios, espera a que MySQL esté preparado, instala las dependencias PHP, crea las tablas mediante las migraciones y carga los canales y el VOD de demostración.
 
-### Databases
+También puedes ejecutar los pasos manualmente:
 
-There are multiple ways to access the databases inside the docker container. In this case we are going to cover two options:
+```powershell
+docker compose up -d --build
+docker compose exec app composer install
+docker compose exec app php spark migrate
+docker compose exec app php spark db:seed LevelUpSeeder
+```
 
-1. Manually accessing the container
-2. Using your browser
+La primera construcción puede tardar varios minutos porque descarga las imágenes y compila las extensiones PHP.
 
-#### [MySQL] Manually
+## Direcciones locales
 
-In order to manually access the database, we need the name of the database container. Use `docker-compose ps`. The name should be something like `${PROJECT_PREFIX}_${PROJECT_NAME}_mysql`.
+| Servicio | Dirección |
+|---|---|
+| Level_UP_Live | http://localhost:8080 |
+| Creator Studio | http://localhost:8080/creator |
+| Streams | http://localhost:8080/streams |
+| VOD | http://localhost:8080/vod |
+| phpMyAdmin | http://localhost:8081 |
+| nginx-rtmp stats (desde la red Docker) | http://streaming:8080/stat |
+| Entrada RTMP para OBS | `rtmp://localhost:1935/live` |
 
-Now, we are going to ssh into the container using the command `docker exec -it container_id bash`. At this point, you should be able to notice that the terminal prompt has changed because now you are inside of the container.
+## Emisión desde OBS
 
-To access the database, execute the command `mysql -u root -p`. (The username and password are specified in the .env file.)
+En OBS, abre **Ajustes → Emisión** y selecciona servicio personalizado:
 
-#### [MySQL] Browser
+- Servidor: `rtmp://localhost:1935/live`
+- Clave de emisión: la clave privada que muestra Creator Studio para el canal.
 
-To access to the admin page, visit the URL [http://localhost:${PHPMYADMIN_PORT}/](http://localhost:8081/) in your browser.
+La aplicación valida la clave y publica el directo con el nombre público del canal. El reproductor web consume el HLS generado por nginx-rtmp.
 
-### Shared files and directories
+Para demostrar el requisito de varias fuentes simultáneas, crea una escena de OBS con, por ejemplo, captura de pantalla, webcam y una fuente de navegador o móvil. Añade el grafismo del proyecto como fuente de navegador:
 
-1. In the root of the environment folder, you'll find a `.env` file with some useful information like the DB usernames and passwords used to create the environment by default (It should be initially modified with the information of your project).
-2. All the content of the website should be placed inside a shared directory called `./www`. The public content should be placed in `./www/public`.
-3. Inside the folder `./docker-compose` you'll find some interesting folders:
-   1. The `mysql` folder can be used to load a database when you run the `docker compose up -d` command. If you place a .sql file inside this folder, it'll be imported to the MySQL database automatically.
-   2. The `mysql/config` folder contains the configuration of the MySQL server (It shouldn't be modified unless you know what are you doing).
-   3. The `nginx` folder contains a file with the custom configuration of the Nginx server (It shouldn't be modified unless you know what are you doing).
-   4. The `xdebug` folder contains the configuration for the PHP's debugging system (It shouldn't be modified unless you know what are you doing).
+`http://localhost:8080/overlay/<slug-del-canal>`
 
-### Composer
+El grafismo es transparente y se actualiza con los datos del canal.
 
-If you need to run composer to manage/install/update your project dependencies, open your terminal and execute the command `docker compose exec app composer {command}` where `{command}` is the action that you want to perform (for example install/update/...).
+## VOD y grabaciones
 
-### PHP Extensions
+nginx-rtmp graba las emisiones en `www/writable/recordings`. Al terminar una emisión, la aplicación registra la grabación y la procesa con FFmpeg para publicarla en el catálogo VOD.
 
-Those PHP extensions are included in the environment:
+Los vídeos subidos desde Creator Studio se convierten a HLS adaptativo. El tamaño máximo configurado es 256 MB.
 
-   - pdo_mysql
-   - mbstring
-   - exif
-   - pcntl
-   - bcmath
-   - gd
-   - zip
-   - intl
-   - mysqli
-   - xdebug
-   - wkhtmltopdf
+Los segmentos HLS de directos se guardan en `docker-compose/streaming/hls` y se sirven mediante `/hls/`.
 
-If you need to include more extensions you can add them in the `Dockerfile` that you must find in the root of the environment folder.
+## Publicación en redes sociales (restream)
 
-patata
+En Creator Studio, inicia sesión en el canal y configura la URL RTMP completa del destino (servidor + clave), por ejemplo la URL proporcionada por YouTube Live. Al comenzar la siguiente emisión, nginx-rtmp reenviará una copia del flujo.
+
+No incluyas una clave real de YouTube/Twitch en documentación ni en capturas de la entrega.
+
+## Base de datos
+
+En el primer arranque, la imagen oficial de MySQL crea automáticamente la base de datos `lvul_db` y el usuario configurado en el archivo `.env`, porque el volumen `mysql_data` está vacío.
+
+Después, las migraciones de CodeIgniter crean las tablas y `LevelUpSeeder` carga los canales de demostración y el VOD de prueba.
+
+Credenciales locales por defecto:
+- Base de datos: `lvul_db`
+- Usuario: `lvdbadmin`
+- Contraseña: `lvdbpass`
+- phpMyAdmin: http://localhost:8081
+
+Los valores pueden modificarse en `.env` y deben coincidir con `www/.env`. Si cambias las credenciales después de inicializar MySQL, recuerda que las variables `MYSQL_*` no reconfiguran un volumen que ya contiene datos.
+
+## Comandos útiles
+
+```powershell
+# Estado de los servicios
+docker compose ps
+
+# Logs de todos los servicios
+docker compose logs -f
+
+# Logs de streaming
+docker compose logs -f streaming
+
+# Comprobar FFmpeg dentro del contenedor PHP
+docker compose exec app ffmpeg -version
+
+# Ejecutar migraciones y datos de demostración
+docker compose exec app php spark migrate
+docker compose exec app php spark db:seed LevelUpSeeder
+
+# Detener los servicios (conserva la base de datos)
+docker compose down
+```
+
+### Reinicializar la base de datos desde cero
+
+**Atención:** este procedimiento elimina permanentemente el volumen MySQL y todos sus datos locales. Úsalo solo si quieres empezar de cero.
+
+```powershell
+docker compose down -v
+.\setup.ps1
+```
+
+## Solución de problemas
+
+- Si Docker informa de un error de virtualización, activa AMD SVM en la BIOS/UEFI y comprueba que WSL2/virtualización están habilitados en Windows.
+- Si MySQL todavía está iniciándose, espera a que `docker compose ps` muestre el servicio `mysql` como `healthy`.
+- Si cambias `.env` después de crear el volumen MySQL, las credenciales del usuario existente no cambian automáticamente.
+- Si el directo no aparece inmediatamente, espera unos segundos a que se actualice el estado HLS y revisa `docker compose logs streaming`.
+- Si el VOD no aparece tras finalizar la emisión, revisa `docker compose logs app` y `www/writable/logs`.
+
+## Estructura principal
+
+- `Dockerfile`: PHP-FPM, extensiones y FFmpeg.
+- `docker-compose.yaml`: PHP, MySQL, phpMyAdmin, Nginx y nginx-rtmp.
+- `docker-compose/streaming/nginx.conf`: entrada RTMP, HLS, grabación y callbacks.
+- `docker-compose/streaming/scripts/restream.sh`: reenvío a destinos RTMP externos.
+- `www/app`: aplicación CodeIgniter, controladores, modelos, migraciones y seeder.
+- `www/public`: frontend, recursos y VOD de demostración.
+- `www/writable`: grabaciones y archivos temporales de procesamiento.
+
+## Nota sobre el entorno
+
+Este paquete está preparado para desarrollo y demostración local. No es una configuración endurecida para desplegar un servicio público en Internet.

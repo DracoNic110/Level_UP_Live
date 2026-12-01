@@ -31,16 +31,17 @@ Level Up Live es una mini plataforma de streaming tipo Twitch hecha con herramie
 
 ## 2. Puesta en marcha
 
-Solo la primera vez (o tras actualizar el proyecto):
+Solo la primera vez (o tras actualizar el proyecto), desde PowerShell en `local-environment`:
+
+```powershell
+.\\setup.ps1
+```
+
+El script construye las imágenes, espera a que MySQL esté saludable, instala las dependencias PHP, ejecuta las migraciones y carga los datos de demostración. Si prefieres hacerlo manualmente:
 
 ```bash
-# 1. Levantar todo (--build porque ahora el contenedor PHP incluye ffmpeg)
 docker compose up -d --build
-
-# 2. Instalar las dependencias PHP
 docker compose exec app composer install
-
-# 3. Crear las tablas y los datos de demostración
 docker compose exec app php spark migrate
 docker compose exec app php spark db:seed LevelUpSeeder
 ```
