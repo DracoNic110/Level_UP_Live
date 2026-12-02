@@ -19,7 +19,7 @@ class LiveStatus
     private static ?array $memo = null;
 
     /**
-     * @return array<string, array{uptime_ms: int}>  channel slug => info
+     * @return array<string, array{uptime_ms: int}> channel slug => info
      */
     public function all(): array
     {
@@ -76,7 +76,7 @@ class LiveStatus
     /**
      * Reads http://streaming:8080/stat.
      *
-     * nginx-rtmp also lists streams that only have *viewers* waiting for a
+     * nginx-rtmp also lists streams that only have viewers waiting for a
      * broadcast that has not started, so a stream counts as live only when it
      * has a publisher (a <publishing/> flag) or already sent metadata.
      */
@@ -101,11 +101,15 @@ class LiveStatus
 
         foreach ($xml->xpath('//application/live/stream') ?: [] as $stream) {
             $name = trim((string) $stream->name);
+
             if ($name === '') {
                 continue;
             }
 
-            $isPublishing = ! empty($stream->xpath('publishing | client/publishing | meta'));
+            $isPublishing = ! empty(
+                $stream->xpath('publishing | client/publishing | meta')
+            );
+
             if (! $isPublishing) {
                 continue;
             }
