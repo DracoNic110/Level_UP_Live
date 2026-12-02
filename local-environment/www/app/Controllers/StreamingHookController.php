@@ -11,15 +11,18 @@ use CodeIgniter\HTTP\ResponseInterface;
  * Endpoints called by nginx-rtmp itself (see docker-compose/streaming/nginx.conf).
  * They are not meant for browsers: every URL ends with a shared secret.
  *
- *  on_publish      OBS starts a broadcast  -> is the stream key valid?
- *  on_record_done  the broadcast ended     -> register the recording as a VOD
+ * on_publish     OBS starts a broadcast -> validate the channel and private key
+ * on_record_done the broadcast ended    -> register the recording as a VOD
  */
 class StreamingHookController extends BaseController
 {
     /** Plain-text answer (nginx-rtmp only looks at the status code). */
     private function plain(int $status, string $body): ResponseInterface
     {
-        return $this->response->setStatusCode($status)->setContentType('text/plain')->setBody($body);
+        return $this->response
+            ->setStatusCode($status)
+            ->setContentType('text/plain')
+            ->setBody($body);
     }
 
     private function tokenIsValid(string $token): bool
@@ -28,32 +31,39 @@ class StreamingHookController extends BaseController
     }
 
     /**
-     * nginx-rtmp semantics: 2xx = accept, 4xx = reject, 3xx = "publish under
-     * the name given in the Location header".
+     * Validate the public channel slug and the private key sent as an RTMP
+     * publishing argument.
      *
-     * OBS sends the SECRET stream key; we accept it and rename the stream to
-     * the channel's public slug. That way the HLS url (/hls/<slug>.m3u8) never
-     * reveals the key that is needed to broadcast.
+     * OBS configuration:
+     *   Server:    rtmp://<host>/live
+     *   Stream key: <channel-slug>?key=<private-stream-key>
+     *
+     * nginx-rtmp sends the stream name in "name" and the query parameters
+     * in "args". Returning 2xx accepts the stream without renaming it.
      */
     public function onPublish(string $token): ResponseInterface
     {
         if (! $this->tokenIsValid($token)) {
+            return $this->plain(403, 'invalid callback token');
+        }
+
+        $slug = (string) $this->request->getPost('name');
+        $key  = (string) $this->request->getPost('key');
+
+        $channel = $slug !== ''
+            ? (new ChannelModel())->findBySlug($slug)
+            : null;
+
+        if (
+            $channel === null ||
+            $key === '' ||
+            ! hash_equals((string) $channel['stream_key'], $key)
+        ) {
+            log_message('warning', 'Rejected a broadcast with an invalid channel or stream key.');
             return $this->response->setStatusCode(403);
         }
 
-        $key     = (string) $this->request->getPost('name');
-        $channel = $key !== '' ? (new ChannelModel())->findByStreamKey($key) : null;
-
-        if ($channel === null) {
-            log_message('warning', 'Rejected a broadcast with an unknown stream key.');
-
-            return $this->response->setStatusCode(403);
-        }
-
-        return $this->response
-            ->setStatusCode(302)
-            ->setHeader('Location', $channel['slug'])
-            ->setBody('');
+        return $this->plain(200, 'publish accepted');
     }
 
     /**
@@ -64,7 +74,7 @@ class StreamingHookController extends BaseController
     public function onRecordDone(string $token): ResponseInterface
     {
         if (! $this->tokenIsValid($token)) {
-            return $this->response->setStatusCode(403);
+            return $this->plain(403, 'invalid callback token');
         }
 
         $slug = (string) $this->request->getPost('name');
@@ -90,17 +100,19 @@ class StreamingHookController extends BaseController
         }
 
         $config = config('LevelUp');
-        $title  = $channel['title'] !== null && $channel['title'] !== '' ? $channel['title'] : $channel['name'] . ' live';
+        $title  = $channel['title'] !== null && $channel['title'] !== ''
+            ? $channel['title']
+            : $channel['name'] . ' live';
 
         $vods->insert([
-            'channel_id'  => $channel['id'],
-            'title'       => $title,
-            'category'    => $channel['category'] ?: $config->defaultCategory,
-            'description' => $channel['description'],
-            'source'      => 'live',
-            'source_file' => $source,
-            'folder'      => 'live-' . $slug . '-' . $m[2],
-            'status'      => 'processing',
+            'channel_id'   => $channel['id'],
+            'title'        => $title,
+            'category'     => $channel['category'] ?: $config->defaultCategory,
+            'description'  => $channel['description'],
+            'source'       => 'live',
+            'source_file'  => $source,
+            'folder'       => 'live-' . $slug . '-' . $m[2],
+            'status'       => 'processing',
         ]);
 
         VodProcessor::spawnBackground((int) $vods->getInsertID());

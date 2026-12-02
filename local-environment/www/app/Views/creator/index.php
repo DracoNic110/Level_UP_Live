@@ -131,7 +131,7 @@ $fieldError = static function (string $field) use ($errors): string {
                 <label class="levelup-field">
                     <span>Stream key <em>(keep it secret)</em></span>
                     <div class="levelup-copy-row">
-                        <input type="password" id="levelup-key" readonly value="<?= esc($channel['stream_key'], 'attr') ?>">
+                        <input type="password" id="levelup-key" readonly value="<?= esc($channel['slug'] . '?key=' . $channel['stream_key'], 'attr') ?>">
                         <button type="button" class="levelup-button" id="levelup-key-toggle"><i class="fa fa-eye"></i> Show</button>
                         <button type="button" class="levelup-button" data-copy="levelup-key"><i class="fa fa-clipboard"></i> Copy</button>
                     </div>
@@ -139,7 +139,7 @@ $fieldError = static function (string $field) use ($errors): string {
             </div>
 
             <ol class="levelup-steps">
-                <li>In OBS open <strong>Settings → Stream</strong>, choose <strong>Custom...</strong> and paste the server and the key.</li>
+                <li>In OBS open <strong>Settings → Stream</strong>, choose <strong>Custom...</strong> and paste the server and the complete stream key shown above.</li>
                 <li>Build your scenes (webcam, screen, browser sources, overlays) and press <strong>Start Streaming</strong>.</li>
                 <li>This page turns to <strong>YOU ARE LIVE</strong> in a few seconds and your channel appears in Live Streams.</li>
                 <li>When you stop, the broadcast is saved as a VOD by itself.</li>
@@ -161,7 +161,7 @@ $fieldError = static function (string $field) use ($errors): string {
             </form>
         </section>
 
-        <!-- ------------------------------------------------------- restream -->
+        <!-- ------------------------------------------------------ restream -->
         <section class="levelup-section" id="restream">
             <div class="levelup-section-header"><div><h2><i class="fa fa-share-alt"></i> Publish to social networks</h2><p>Optional: send your stream to YouTube, Twitch... at the same time</p></div></div>
 
