@@ -106,10 +106,8 @@ class LiveStatus
                 continue;
             }
 
-            $isPublishing = ! empty(
-                $stream->xpath('publishing | client/publishing | meta')
-            );
-
+            $publishing = $stream->xpath('publishing | client/publishing | meta');
+            $isPublishing = $publishing !== false && count($publishing) > 0;
             if (! $isPublishing) {
                 continue;
             }

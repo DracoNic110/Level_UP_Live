@@ -21,9 +21,9 @@ $hlsUrl = base_url('hls/' . $channel['slug'] . '.m3u8');
 <div class="levelup-player-page"
      id="levelup-player-page"
      data-slug="<?= esc($channel['slug'], 'attr') ?>"
-     data-live="<?= $isLive ? '1' : '0' ?>"
+     data-live="1"
      data-uptime-ms="<?= (int) $uptimeMs ?>"
-     data-hls="<?= esc($hlsUrl, 'attr') ?>">
+     data-hls="http://localhost:8080/hls/ninja.m3u8"
 
     <!-- CENTER: STREAM PLAYER -->
     <div class="levelup-player-center">
@@ -264,8 +264,10 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('levelup:live', function (e) {
         var me = e.detail.live.find(function (c) { return c.slug === slug; });
         var wasLive = startedAt !== null;
-        if (me && !wasLive) { setLive(true, me.uptime_ms); }
-        if (!me && wasLive) { setLive(false); }
+
+        if (me && !wasLive) {
+            setLive(true, me.uptime_ms);
+        }
     });
 
     if (page.dataset.live === '1') { setLive(true, parseInt(page.dataset.uptimeMs, 10) || 0); }

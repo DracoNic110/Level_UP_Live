@@ -14,6 +14,12 @@ services:
     environment:
       - PHP_IDE_CONFIG=serverName=0.0.0.0:${XDEBUG_PORT}
       - STREAM_CALLBACK_TOKEN=${STREAM_CALLBACK_TOKEN:-levelup-local-callback}
+      - DB_CONNECTION=${DB_CONNECTION}
+      - DB_HOST=${DB_HOST}
+      - DB_DATABASE=${DB_DATABASE}
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_PORT=${MYSQL_PORT}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
